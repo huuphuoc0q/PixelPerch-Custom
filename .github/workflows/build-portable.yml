@@ -1,0 +1,39 @@
+name: Build PixelPerch Portable
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        run: rustup update stable
+      - name: Check source
+        run: cargo +stable check --locked
+      - name: Search tests
+        run: cargo +stable test --locked search::
+      - name: Build release
+        run: cargo +stable build --release --locked
+      - name: Prepare portable package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force portable/data | Out-Null
+          Copy-Item target/release/pixelperch.exe portable/
+          Copy-Item LICENSE,PALETTE-TEST.md portable/
+          Set-Content portable/data/palette-test.marker 'isolated startup' -Encoding ascii
+          @'
+          [general]
+          start_with_windows = false
+          updates = false
+          [taskbar]
+          enabled = false
+          preview = false
+          '@ | Set-Content portable/data/config.toml -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PixelPerch-Portable-x64
+          path: portable/
+          if-no-files-found: error
+          retention-days: 14
