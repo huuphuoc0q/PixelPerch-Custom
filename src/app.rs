@@ -1027,6 +1027,12 @@ impl App {
                     self.select_tab(id);
                 }
             }
+            AppEvent::AddPaletteReminder { .. } => {
+                if self.panels.iter().any(|p| p.id() == PanelId::Calendar) {
+                    if self.size == SizeClass::Expanded { self.select_tab(PanelId::Calendar); }
+                    self.route_to_panels(&e);
+                }
+            }
             AppEvent::CloseIsland => self.collapse(),
             AppEvent::Tool(n) => {
                 self.on_tool(&n);

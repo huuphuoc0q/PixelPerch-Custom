@@ -84,6 +84,7 @@ pub enum AppEvent {
     /// The dock's battery was clicked: open the notch's Quick Controls.
     OpenControls,
     OpenPalettePanel(crate::panels::PanelId),
+    AddPaletteReminder { what: String, at: i64 },
     /// Found by the Search tab's background threads.
     Search(crate::search::News),
     /// A file was loaded for the preview.

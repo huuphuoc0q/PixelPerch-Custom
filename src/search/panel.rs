@@ -218,6 +218,25 @@ impl SearchPanel {
                         false
                     }
                 }
+                Command::AddReminder { what, at } => {
+                    if *at <= crate::calendar::remind::now() || !crate::panels::panel_order(&ctx.cfg.panels).contains(&PanelId::Calendar) {
+                        true
+                    } else {
+                        self.field.release();
+                        ctx.tx.send(AppEvent::AddPaletteReminder { what: what.clone(), at: *at });
+                        false
+                    }
+                }
+                Command::ReminderHelp => {
+                    self.field.text = "> remind ".into();
+                    self.refresh();
+                    false
+                }
+                Command::ReminderError => true,
+                Command::TestSound => {
+                    crate::calendar::panel::play_reminder_sound();
+                    false
+                }
                 Command::CopyNumber(n) => {
                     crate::clipboard::watch::write(ctx.hwnd, crate::clipboard::watch::Payload::Text(n)).is_err()
                 }

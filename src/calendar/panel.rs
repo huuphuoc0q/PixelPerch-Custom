@@ -21,6 +21,11 @@ use crate::ui::field::Field;
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
 
+/// The same Windows notification sound for reminders and the sound test.
+pub fn play_reminder_sound() {
+    unsafe { let _ = MessageBeep(MB_ICONINFORMATION); }
+}
+
 /// The day's column, and the space between it and the month (DIP).
 const DAY_W: f32 = 196.0;
 const GAP: f32 = 18.0;
@@ -122,9 +127,7 @@ impl CalendarPanel {
             return false;
         }
         self.popups.extend(due.iter().map(|r| PopupKind::Reminder { what: r.what.clone(), when: when_text(r.at, now) }));
-        unsafe {
-            let _ = MessageBeep(MB_ICONINFORMATION);
-        }
+        play_reminder_sound();
         true
     }
 
@@ -434,6 +437,16 @@ impl Panel for CalendarPanel {
     fn on_event(&mut self, e: &AppEvent, _ctx: &mut Ctx) -> bool {
         match e {
             AppEvent::ReminderDue => self.say_due(remind::now()),
+            AppEvent::AddPaletteReminder { what, at } => {
+                if *at > remind::now() && self.reminders.add(what, *at) {
+                    let day = Day::from_number(at.div_euclid(DAY_MIN));
+                    self.go_to(day);
+                    self.first = self.reminders.on(day).iter().position(|r| r.at == *at && r.what == *what).unwrap_or(0);
+                } else {
+                    self.popups.push(PopupKind::Error("Reminder not added: time passed or list is full".into()));
+                }
+                true
+            }
             AppEvent::CalendarsChanged => true,
             AppEvent::EventSoon { what, at } => {
                 self.popups.push(PopupKind::Reminder { what: what.clone(), when: when_text(*at, remind::now()) });
