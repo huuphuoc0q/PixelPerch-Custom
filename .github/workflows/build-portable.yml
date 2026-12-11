@@ -1,21 +1,33 @@
 name: Build PixelPerch Portable
+
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+
 permissions:
   contents: read
+
 jobs:
   build:
     runs-on: windows-2025
+
     steps:
       - uses: actions/checkout@v4
+
       - name: Install Rust
         run: rustup update stable
+
       - name: Check source
         run: cargo +stable check --locked
+
       - name: Search tests
-        run: cargo +stable test --locked search::
+        run: "cargo +stable test --locked search::"
+
       - name: Build release
         run: cargo +stable build --release --locked
+
       - name: Prepare portable package
         shell: pwsh
         run: |
@@ -31,6 +43,7 @@ jobs:
           enabled = false
           preview = false
           '@ | Set-Content portable/data/config.toml -Encoding ascii
+
       - uses: actions/upload-artifact@v4
         with:
           name: PixelPerch-Portable-x64
